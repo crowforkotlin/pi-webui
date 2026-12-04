@@ -6,7 +6,7 @@ const paths = {
   refresh: 'M20 6v5h-5m5 0a8 8 0 1 0-.9 5.1', plus: 'M12 4v16M4 12h16',
   moon: 'M20.5 14.4A8.5 8.5 0 0 1 9.6 3.5a8.6 8.6 0 1 0 10.9 10.9Z',
   sun: 'M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2M5.5 5.5 7 7m10 10 1.5 1.5m0-13L17 7M7 17l-1.5 1.5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
-  menu: 'M4 6h16M4 12h16M4 18h16',
+  menu: 'M4 6h16M4 12h16M4 18h16', chevron: 'm7 10 5 5 5-5',
   arrow: 'M4 12h15m-6-6 6 6-6 6', external: 'M13 4h7v7m0-7-9 9m7 0v7H4V6h7',
   close: 'm6 6 12 12M18 6 6 18', stop: 'M6 6h12v12H6z', send: 'M12 20V4m-6 6 6-6 6 6',
   check: 'm5 12 5 5 9-10', warning: 'M12 4 3 20h18L12 4Zm0 6v4m0 3h.01',
@@ -17,6 +17,7 @@ const paths = {
 
 const shapes = {
   dashboard: '<rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/>',
+  workspaces: '<path d="m12 3.5 8.5 4.6-8.5 4.6-8.5-4.6L12 3.5Z"/><path d="m3.5 12 8.5 4.6 8.5-4.6M3.5 16.2l8.5 4.6 8.5-4.6"/>',
   sessions: '<path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5Z"/><path d="M13.5 3.5v5h5M8.5 12h7M8.5 15.5h5"/>',
   providers: '<rect x="3.5" y="4" width="17" height="6.5" rx="2"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="2"/><path d="M7 7.2h.01M7 16.8h.01M10.5 7.2H17M10.5 16.8H17"/>',
   models: '<path d="M12 3.5c.4 0 .8.1 1.1.3l6 3.4c.6.4 1 1 1 1.7v6.2c0 .7-.4 1.3-1 1.7l-6 3.4a2.2 2.2 0 0 1-2.2 0l-6-3.4c-.6-.4-1-1-1-1.7V8.9c0-.7.4-1.3 1-1.7l6-3.4c.3-.2.7-.3 1.1-.3Z"/><path d="M4 8l8 4.5L20 8M12 12.5V21"/>',

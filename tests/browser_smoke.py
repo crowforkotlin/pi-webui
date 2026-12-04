@@ -280,7 +280,7 @@ def edit_models(page, terminals, provider_url):
         expect(row.get_by_role("cell", name=status, exact=True)).to_be_visible()
         visit(page, "chat", "Native OMP conversation")
         expect(page.locator("#chat-model")).to_have_attribute("aria-busy", "false")
-        expect(page.locator('#chat-model option', has_text="browser-smoke / initial-model")).to_have_count(0 if status == "Disabled" else 1)
+        expect(page.locator('#chat-model-menu [role="option"]', has_text="browser-smoke / initial-model")).to_have_count(0 if status == "Disabled" else 1)
         visit(page, "providers", "Configured providers")
 
     visit(page, "models", "Configured models")
@@ -425,16 +425,22 @@ def mobile_smoke(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def choose_chat_model(page):
+    page.locator("#chat-model").click()
+    page.locator('#chat-model-menu [role="option"]').filter(has_text="browser-smoke / initial-model").click()
+
+
 def chat_smoke(page):
     visit(page, "chat", "Native OMP conversation")
     model = page.locator("#chat-model")
+    expect(model).to_have_attribute("aria-haspopup", "listbox")
     prompt = page.locator("#prompt")
     send = page.get_by_role("button", name="Send", exact=True)
     chat_route = re.compile(r"#chat\?.*\bid=")
     transcript = page.locator("#messages article")
     for index in range(2):
         expect(model).to_be_enabled()
-        model.select_option(label="browser-smoke / initial-model")
+        choose_chat_model(page)
         prompt.fill(CHAT_PROMPTS[index])
         send.click()
         expect(page).to_have_url(chat_route)
@@ -454,7 +460,7 @@ def chat_smoke(page):
         expect(transcript.nth(index * 2 + 1)).to_contain_text(reply_summary(index))
 
     expect(model).to_be_enabled()
-    model.select_option(label="browser-smoke / initial-model")
+    choose_chat_model(page)
     prompt.fill(CHAT_PROMPTS[2])
     with page.expect_response(lambda res: urlsplit(res.url).path == "/api/chat"
                               and res.request.method == "POST") as started:
@@ -624,6 +630,9 @@ def browser_smoke(link, terminals, screenshots, provider_url):
         expect(page.locator('#chat-model')).to_have_attribute('aria-busy', 'false')
         visit(page, "sessions", "Session history")
         expect(page.get_by_text("No conversation history yet.", exact=True)).to_be_visible()
+        expect(page.locator("[name=workspace]")).to_have_value("")
+        visit(page, "workspaces", "Workspaces")
+        expect(page.get_by_text("Current workspace", exact=True)).to_be_visible()
         visit(page, "plugins", "Manage OMP plugins")
         expect(page.get_by_text("No installed plugins reported.", exact=True)).to_be_visible()
         visit(page, "backups", "Configuration snapshots")
@@ -658,6 +667,9 @@ def browser_smoke(link, terminals, screenshots, provider_url):
             expect(page.locator('#chat-model')).to_have_attribute('aria-busy', 'false')
             captures["chat.png"] = page.screenshot(animations="disabled")
         session_visibility_smoke(page)
+        visit(page, "workspaces", "Workspaces")
+        current_row = page.get_by_role("row").filter(has=page.get_by_text("/workspace", exact=False)).first
+        expect(current_row.locator("td").nth(2)).to_have_text("1")
         mobile_smoke(page)
         expect(page.locator("#toast[data-type='error']")).to_be_hidden()
         assert not faults, "Browser reported errors:\n" + "\n".join(faults)

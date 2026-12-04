@@ -149,6 +149,18 @@ body {
   background-attachment: fixed;
 }
 
+/* Scrolled page content must not leak into the floating shell's top margin. */
+body::before {
+  position: fixed;
+  z-index: 4;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: clamp(0.75rem, 1.8vw, 1.35rem);
+  background: inherit;
+  pointer-events: none;
+  content: "";
+}
+
 [hidden] { display: none !important; }
 .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nav-group { display: grid; gap: .125rem; }
@@ -169,6 +181,7 @@ h1, h2, h3 {
 }
 
 b, strong { font-weight: 500; }
+svg { vertical-align: middle; }
 
 h1 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.035em; }
 h2 { font-size: 1.125rem; letter-spacing: -0.015em; }
@@ -295,6 +308,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   color: var(--muted-ink);
   font-size: 0.86rem;
   font-weight: 500;
+  line-height: 1.25;
   text-align: start;
   text-decoration: none;
   box-shadow: none;
@@ -346,6 +360,27 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   box-shadow: var(--shadow-raised);
   backdrop-filter: blur(18px) saturate(125%);
 }
+
+.scroll-fade {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: calc(clamp(0.75rem, 1.8vw, 1.35rem) + var(--topbar-size));
+  block-size: 1.1rem;
+  margin-block-end: -1.1rem;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--canvas) 88%, transparent) 0%,
+    color-mix(in srgb, var(--canvas) 54%, transparent) 55%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+
+.scroll-fade.visible { opacity: 1; }
+
+.workspace:has(> #view > .chat-page) .scroll-fade { display: none; }
 
 .breadcrumbs {
   flex: 1 1 auto;
@@ -758,7 +793,7 @@ input:is([type="checkbox"], [type="radio"]) {
   justify-content: center;
   gap: 0.5rem;
   min-inline-size: var(--control-size);
-  min-block-size: 2.45rem;
+  min-block-size: 2.55rem;
   max-inline-size: 100%;
   padding: 0.5rem 0.9rem;
   border: 1px solid var(--line);

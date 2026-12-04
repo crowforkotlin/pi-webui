@@ -210,7 +210,8 @@ export async function startWebUI(runtime: Runtime, requestedPort?: number): Prom
           case '/api/mcp': return json(res, 200, mcp ? mcp.read() : { servers: [], unavailable: true });
           case '/api/backups': return json(res, 200, config.backups());
           case '/api/export': return json(res, 200, config.export());
-          case '/api/sessions': return json(res, 200, await sessions?.list(url.searchParams.get('hidden') === '1') ?? { sessions: [], unavailable: true });
+          case '/api/sessions': return json(res, 200, await sessions?.list(url.searchParams.get('hidden') === '1', url.searchParams.get('all') === '1') ?? { sessions: [], unavailable: true });
+          case '/api/workspaces': return json(res, 200, await sessions?.workspaces() ?? { workspaces: [], unavailable: true });
           case '/api/session': {
             if (!sessions) throw new HttpError(501, 'Native Web Chat requires Oh My Pi.');
             return json(res, 200, await sessions.detail(url.searchParams.get('id') ?? ''));

@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { constants, closeSync, copyFileSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { stringify } from 'yaml';
 import { ConfigStore } from './config.ts';
 
@@ -32,7 +32,7 @@ function streamText(content: any): string {
   if (!Array.isArray(content)) return '';
   return content.filter(c => c?.type === 'text' && typeof c.text === 'string').map(c => c.text).join('\n').slice(0,64000);
 }
-type Row = { path:string; nativeId:string; id:string; origin:'web'|'terminal'; title:string; createdAt:string; updatedAt:string; cwd:string; messageCount:number; busy:boolean; model?:{provider:string,id:string} };
+type Row = { path:string; nativeId:string; id:string; origin:'web'|'terminal'; title:string; createdAt:string; updatedAt:string; cwd:string; messageCount:number; busy:boolean; readOnly?:boolean; model?:{provider:string,id:string} };
 type Frame = Record<string, any>;
 type Listener = (value:Frame) => void;
 class Rpc {
@@ -160,21 +160,22 @@ export class Sessions {
     } catch { /* Active OMP session directory can still be available. */ }
     return [...dirs];
   }
-  private marker(id:string) { return join(this.journal,`${id}.hidden`); }
-  private isHidden(id:string) {
-    try { return lstatSync(this.marker(id)).isFile(); }
+  private marker(id:string, dir=this.journal) { return join(dir,`${id}.hidden`); }
+  private isHidden(id:string, dir=this.journal) {
+    try { return lstatSync(this.marker(id,dir)).isFile(); }
     catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false; throw error; }
   }
-  private inspect(path:string, origin:Row['origin'], hidden = false) {
+  private inspect(path:string, origin:Row['origin'], hidden = false, all = false, markerDir=this.journal) {
     const id = `${origin}-${hash(path).slice(0,32)}`;
-    if (origin === 'web' && this.isHidden(id) !== hidden) return;
+    if (origin === 'web' && this.isHidden(id,markerDir) !== hidden) return;
     const {text,mtime} = boundedRead(path);
     const lines = text.split('\n');
     const first = JSON.parse(lines[0]);
     const titleSlot = first.type === 'title' && first.v === 1 ? first : undefined;
     const headerIndex = titleSlot ? 1 : 0;
     const header = titleSlot ? JSON.parse(lines[headerIndex]) : first;
-    if (header.type !== 'session' || typeof header.id !== 'string' || header.cwd !== (origin === 'web' ? this.sandbox : this.cwd)) return;
+    if (header.type !== 'session' || typeof header.id !== 'string' || typeof header.cwd !== 'string') return;
+    if (!all && header.cwd !== (origin === 'web' ? this.sandbox : this.cwd)) return;
     const entries = lines.slice(headerIndex + 1).flatMap(line => { try { const v = JSON.parse(line.trim()); return v?.type ? [v] : []; } catch { return []; } });
     const lookup = new Map(entries.filter(m=>typeof m.id === 'string').map(m=>[m.id,m]));
     const last = entries.findLast(m=>typeof m.id === 'string');
@@ -196,23 +197,40 @@ export class Sessions {
         toolCalls, timestamp:m.timestamp, raw:message};
     });
     const latestTitle = entries.findLast(m => m.type === 'title_change' && typeof m.title === 'string')?.title ?? titleSlot?.title ?? header.title;
-    const row: Row = {path,nativeId:header.id,id,origin,cwd:this.cwd,title:(typeof latestTitle === 'string' && latestTitle.trim()) || messages.find(m=>m.role === 'user')?.text.slice(0,100) || defaultTitle,
+    const row: Row = {path,nativeId:header.id,id,origin,cwd:header.cwd,title:(typeof latestTitle === 'string' && latestTitle.trim()) || messages.find(m=>m.role === 'user')?.text.slice(0,100) || defaultTitle,
       createdAt:typeof header.timestamp === 'string' ? header.timestamp : mtime,updatedAt:mtime,messageCount:messages.length,busy:this.active.has(id),
-      model:modelEntry && typeof modelEntry.provider === 'string' && typeof modelEntry.modelId === 'string' ? {provider:modelEntry.provider,id:modelEntry.modelId} : undefined};
+      model:modelEntry && typeof modelEntry.provider === 'string' && typeof modelEntry.modelId === 'string' ? {provider:modelEntry.provider,id:modelEntry.modelId} : undefined,
+      readOnly:origin === 'terminal' || header.cwd !== this.sandbox};
     return {row,messages};
   }
-  private scan(wanted?:string, hidden = false) {
+  private scan(wanted?:string, hidden = false, all = false) {
     const result: NonNullable<ReturnType<Sessions['inspect']>>[] = [];
-    const directories: Array<[string, Row['origin']]> = [[this.journal,'web']];
-    if (!hidden) for (const dir of this.directories()) directories.push([dir,'terminal']);
-    for (const [dir, origin] of directories) {
+    const directories: Array<[string, Row['origin'], string]> = [[this.journal,'web',this.journal]];
+    if (all) {
+      try {
+        const base = dirname(this.root);
+        for (const entry of readdirSync(base,{withFileTypes:true})) {
+          if (!entry.isDirectory() || !entry.name.startsWith('workspace-')) continue;
+          const dir = join(base,entry.name,'sessions');
+          if (dir !== this.journal) directories.push([dir,'web',dir]);
+        }
+      } catch { /* Older WebUI state may not have a workspace root. */ }
+    }
+    if (!hidden) for (const dir of this.directories()) directories.push([dir,'terminal',this.journal]);
+    for (const [dir, origin, markerDir] of directories) {
       if (wanted && !wanted.startsWith(`${origin}-`)) continue;
+      if (origin === 'web' && dir !== this.journal) {
+        try {
+          const stat = lstatSync(dir);
+          if (!stat.isDirectory() || (process.getuid && stat.uid !== process.getuid())) continue;
+        } catch { continue; }
+      }
       try {
         const entries = readdirSync(dir,{withFileTypes:true}).filter(d=>d.isFile() && d.name.endsWith('.jsonl')).sort((a,b)=>b.name.localeCompare(a.name)).slice(0,512);
         for (const entry of entries) {
           const path = join(dir,entry.name);
           if (wanted && wanted !== `${origin}-${hash(path).slice(0,32)}`) continue;
-          try { const item = this.inspect(path,origin,hidden); if (item) { result.push(item); if (wanted || result.length >= 500) return result; } } catch { /* Unsupported or incomplete journal. */ }
+          try { const item = this.inspect(path,origin,hidden,all,markerDir); if (item) { result.push(item); if (wanted || result.length >= 500) return result; } } catch { /* Unsupported or incomplete journal. */ }
         }
       } catch { /* Missing native sessions directory. */ }
     }
@@ -220,12 +238,27 @@ export class Sessions {
   }
   private find(id:unknown, hidden = false) {
     if (typeof id !== 'string' || !/^(web|terminal)-[a-f0-9]{32}$/.test(id)) throw new SessionError('Invalid session ID.');
-    const found = this.scan(id,hidden)[0];
+    const found = this.scan(id,hidden,true)[0];
     if (!found) throw new SessionError('Session not found.',404);
     return found;
   }
-  private publicRow({path:_path,nativeId:_nativeId,...row}:Row) { return row; }
-  async list(hidden = false) { return {sessions:this.scan(undefined,hidden).map(x=>this.publicRow(x.row))}; }
+  private publicRow({path:_path,nativeId:_nativeId,...row}:Row) {
+    return this.originCwd(row.origin,row.cwd) === this.cwd ? {...row,cwd:this.cwd} : row;
+  }
+  private originCwd(origin:Row['origin'], cwd:string) { return origin === 'web' && cwd === this.sandbox ? this.cwd : cwd; }
+  async list(hidden = false, all = false) { return {sessions:this.scan(undefined,hidden,all).map(x=>this.publicRow(x.row))}; }
+  async workspaces() {
+    const sessions = this.scan(undefined,false,true);
+    const rows = new Map<string,{cwd:string,count:number,updatedAt:string|null,current:boolean}>([[this.cwd,{cwd:this.cwd,count:0,updatedAt:null,current:true}]]);
+    for (const {row} of sessions) {
+      const cwd = this.originCwd(row.origin,row.cwd);
+      const entry = rows.get(cwd) ?? {cwd,count:0,updatedAt:null,current:cwd === this.cwd};
+      entry.count++;
+      if (!entry.updatedAt || row.updatedAt > entry.updatedAt) entry.updatedAt = row.updatedAt;
+      rows.set(cwd,entry);
+    }
+    return {current:this.cwd,workspaces:[...rows.values()].sort((a,b)=>(b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))};
+  }
   async detail(id:string) {
     const {row,messages} = this.find(id);
     return {session:this.publicRow(row),messages:messages.map(({raw:_raw,...message})=>message)};
@@ -359,6 +392,7 @@ export class Sessions {
       return {session:this.create(body.title,messages.slice(0,cutoff))};
     }
     if (row.origin !== 'web') throw new SessionError('Terminal sessions are read-only in the WebUI.',409);
+    if (row.readOnly) throw new SessionError('This session belongs to another workspace and is read-only here.',409);
     if (body.type === 'hide' || body.type === 'delete') {
       writeFileSync(this.marker(row.id),'hidden\n',{flag:'wx',mode:0o600});
       return {ok:true};
@@ -375,7 +409,7 @@ export class Sessions {
   }
   async stream(body:Frame, emit:Listener) {
     const {row} = this.find(body.id);
-    if (row.origin !== 'web' || this.active.has(row.id)) throw new SessionError('This session is read-only or busy.',409);
+    if (row.origin !== 'web' || row.readOnly || this.active.has(row.id)) throw new SessionError('This session is read-only or busy.',409);
     const value = body.text;
     if (typeof value !== 'string' || !value.trim() || value.length > 64000 || /^[\s﻿]*[!/]/.test(value) || value.includes('@') || value.includes('\0')) throw new SessionError('Send plain text without slash commands or file mentions.');
     if ((body.provider !== undefined || body.model !== undefined) && (![body.provider,body.model].every(v=>typeof v === 'string' && v.length > 0 && v.length <= 250 && !/[\x00-\x1f]/.test(v)))) throw new SessionError('Invalid model selection.');

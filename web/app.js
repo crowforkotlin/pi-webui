@@ -11,8 +11,8 @@ const topbar = document.querySelector('#topbar');
 const dialog = document.querySelector('#dialog');
 const toast = document.querySelector('#toast');
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-const pages = { dashboard:'Overview', chat:'Chat', sessions:'Sessions', providers:'Providers', models:'Models', roles:'Model roles', endpoints:'Endpoints', prompts:'System prompts', skills:'Skills', agents:'Agents', hooks:'Hooks', extensions:'Extensions', tools:'Tools', mcp:'MCP servers', plugins:'Plugins', memory:'Memory', keybindings:'Keybindings', backups:'Backups', settings:'Settings' };
-const groups = { Workspace:['dashboard','chat','sessions'], Configuration:['providers','models','roles','endpoints','prompts'], Resources:['skills','agents','hooks','extensions','tools','mcp'], System:['plugins','memory','keybindings','backups','settings'] };
+const pages = { dashboard:'Overview', chat:'Chat', sessions:'Sessions', workspaces:'Workspaces', providers:'Providers', models:'Models', roles:'Model roles', endpoints:'Endpoints', prompts:'System prompts', skills:'Skills', agents:'Agents', hooks:'Hooks', extensions:'Extensions', tools:'Tools', mcp:'MCP servers', plugins:'Plugins', memory:'Memory', keybindings:'Keybindings', backups:'Backups', settings:'Settings' };
+const groups = { Workspace:['dashboard','chat','sessions','workspaces'], Configuration:['providers','models','roles','endpoints','prompts'], Resources:['skills','agents','hooks','extensions','tools','mcp'], System:['plugins','memory','keybindings','backups','settings'] };
 const fragment = new URLSearchParams(location.hash.startsWith('#key=') ? location.hash.slice(1) : '');
 if (/^[a-f0-9]{64}$/.test(fragment.get('key') ?? '')) {
   sessionStorage.setItem('pi-webui:key', fragment.get('key'));
@@ -139,7 +139,7 @@ async function dashboard(commit) {
     ['Providers', 'providers', conf.modelsError ? null : conf.providers.length],
     ['Models', 'models', conf.modelsError ? null : conf.providers.reduce((sum,p) => sum + p.models.length, 0)],
     ...(state.omp ? [['Model roles','roles'],['System prompts','prompts'],['MCP servers','mcp']] : []),
-    ['Skills','skills'],['Agents','agents'],['Hooks','hooks'],['Extensions','extensions'],['Tools','tools'],
+    ['Workspaces','workspaces'],['Skills','skills'],['Agents','agents'],['Hooks','hooks'],['Extensions','extensions'],['Tools','tools'],
     ...(state.omp ? [['Plugins','plugins'],['Memory','memory'],['Keybindings','keybindings']] : []),
     ['Settings','settings'],['Backups','backups'],
   ];
@@ -319,9 +319,17 @@ async function modelRoles(commit) {
 
 async function sessions(commit) {
   const hidden = showHiddenSessions;
-  const { sessions, unavailable } = await request(hidden ? 'sessions?hidden=1' : 'sessions');
+  const requestedWorkspace = new URLSearchParams(location.hash.split('?')[1] ?? '').get('workspace') ?? '';
+  const [data, workspaceData] = await Promise.all([
+    request(hidden ? 'sessions?hidden=1' : 'sessions?all=1'),
+    hidden ? Promise.resolve({ workspaces:[] }) : request('workspaces').catch(() => ({ workspaces:[] })),
+  ]);
+  const { sessions, unavailable } = data;
+  const workspaceRows = workspaceData.workspaces ?? [];
+  const workspace = workspaceRows.some(item => item.cwd === requestedWorkspace) ? requestedWorkspace : '';
   const visibilityButton = btn(hidden ? 'View visible sessions' : 'View hidden sessions','toggle-hidden');
-  if (!(await commit(head('sessions','Session history','Find conversations for this workspace and continue them with OMP.',unavailable ? '' : visibilityButton + link('New chat','#chat','plus')) + (unavailable ? disabled('This page requires Oh My Pi.') : panel('',`<div class="form-grid">${input('Search',textInput('q','','placeholder="'+label('Search by title, model, or directory')+'"'))}${hidden ? '' : input('Source',select('origin',[['',t('All origins')],['web',t('Browser')],['terminal',t('Terminal')]],''))}${input('Date',select('days',[['',t('All dates')],['7',t('Last 7 days')],['30',t('Last 30 days')]],''))}</div><div id="matches"></div>`)))) )return;
+  const workspaceField = hidden || !workspaceRows.length ? '' : input('Workspace', select('workspace', [['',t('All workspaces')], ...workspaceRows.map(item => [item.cwd, item.current ? `${t('Current workspace')} · ${item.cwd}` : item.cwd])], workspace));
+  if (!(await commit(head('sessions','Session history','Find conversations across workspaces and continue them with OMP.',unavailable ? '' : visibilityButton + link('New chat','#chat','plus')) + (unavailable ? disabled('This page requires Oh My Pi.') : panel('',`<div class="form-grid">${input('Search',textInput('q','','placeholder="'+label('Search by title, model, or directory')+'"'))}${workspaceField}${hidden ? '' : input('Source',select('origin',[['',t('All origins')],['web',t('Browser')],['terminal',t('Terminal')]],''))}${input('Date',select('days',[['',t('All dates')],['7',t('Last 7 days')],['30',t('Last 30 days')]],''))}</div><div id="matches"></div>`))))) return;
   if (unavailable) return;
   reveal('#toggle-hidden', async () => {
     showHiddenSessions = !hidden;
@@ -330,20 +338,21 @@ async function sessions(commit) {
   });
   function draw() {
     const term = view.querySelector('[name=q]').value.trim().toLowerCase();
+    const selectedWorkspace = view.querySelector('[name=workspace]')?.value ?? workspace;
     const origin = view.querySelector('[name=origin]')?.value;
     const days = Number(view.querySelector('[name=days]').value);
-    const matches = sessions.filter(s => (!origin || s.origin === origin) && (!days || new Date(s.updatedAt).valueOf() >= Date.now() - days * 864e5) && `${s.title} ${s.cwd ?? ''} ${s.model?.provider ?? ''} ${s.model?.id ?? ''}`.toLowerCase().includes(term));
+    const matches = sessions.filter(s => (!selectedWorkspace || s.cwd === selectedWorkspace) && (!origin || s.origin === origin) && (!days || new Date(s.updatedAt).valueOf() >= Date.now() - days * 864e5) && `${s.title} ${s.cwd ?? ''} ${s.model?.provider ?? ''} ${s.model?.id ?? ''}`.toLowerCase().includes(term));
     view.querySelector('#matches').innerHTML = table(['Session','Source','Model','Messages','Created','Last activity','Action'],matches.map(s => {
       const title = `<strong>${e(s.title || t('Conversation'))}</strong>`;
       const name = hidden ? title : `<a href="${e(chatLink(s.id))}">${title}</a>`;
-      const actions = hidden ? btn('Restore session','data-unhide','quiet') : s.origin === 'terminal' ? link('Open',chatLink(s.id)) : `<div class="actions">${btn('Rename','data-rename','quiet')}${btn('Hide from WebUI','data-hide','quiet danger')}</div>`;
-      return [`${name}<small class="muted">${e(s.cwd ?? '')}</small>`,tag(s.origin === 'terminal' ? 'Terminal' : 'Browser'),e(s.model ? `${s.model.provider}/${s.model.id}` : t('Not reported')),e(fmt(s.messageCount)),e(formatDate(s.createdAt)),e(formatDate(s.updatedAt)),actions];
+      const actions = hidden ? btn('Restore session','data-unhide','quiet') : s.readOnly ? link('Open read-only',chatLink(s.id)) : `<div class="actions">${btn('Rename','data-rename','quiet')}${btn('Hide from WebUI','data-hide','quiet danger')}</div>`;
+      return [`${name}<small class="muted">${e(s.cwd ?? '')}</small>`,tag(s.origin === 'terminal' ? 'Terminal' : s.readOnly ? 'Other workspace' : 'Browser'),e(s.model ? `${s.model.provider}/${s.model.id}` : t('Not reported')),e(fmt(s.messageCount)),e(formatDate(s.createdAt)),e(formatDate(s.updatedAt)),actions];
     }),hidden ? 'No hidden conversations.' : 'No conversation history yet.');
     bind('[data-unhide]', async (_,i) => {
       try { await mutate('sessions',{type:'unhide',id:matches[i].id}); await render(); }
       catch (error) { flash(error,true); }
     });
-    const editable = matches.filter(s => s.origin !== 'terminal');
+    const editable = matches.filter(s => s.origin !== 'terminal' && !s.readOnly);
     bind('[data-rename]',(_,i) => {
       const s = editable[i];
       overlay('Rename session',input('Name',textInput('title',s.title,'required maxlength="120"')),async f => { await mutate('sessions',{type:'rename',id:s.id,title:f.title}); await render(); });
@@ -351,7 +360,18 @@ async function sessions(commit) {
     bind('[data-hide]',(_,i) => confirm('Hide this conversation?','The native journal remains on disk.',async () => { await mutate('sessions',{type:'hide',id:editable[i].id}); await render(); },'Hide from WebUI'));
   }
   view.querySelector('[name=q]').addEventListener('input',draw);
-  change('[name=origin]',draw); change('[name=days]',draw); draw();
+  change('[name=workspace]',draw); change('[name=origin]',draw); change('[name=days]',draw); draw();
+}
+
+async function workspaces(commit) {
+  const result = await request('workspaces');
+  if (result.unavailable) { await commit(head('workspaces','Workspaces','Known workspaces from OMP session history.',) + disabled('This page requires Oh My Pi.')); return; }
+  const rows = (result.workspaces ?? []).map((workspace, index) => {
+    const path = workspace.cwd;
+    const name = path.split('/').filter(Boolean).at(-1) ?? path;
+    return [`<strong>${e(name)}</strong><small class="muted">${e(path)}</small>`, workspace.current ? tag('Current workspace') : '', e(fmt(workspace.count)), workspace.updatedAt ? e(formatDate(workspace.updatedAt)) : t('Not reported'), `<a class="button quiet" href="#sessions?workspace=${encodeURIComponent(path)}">${label('View sessions')}</a>`];
+  });
+  if (!(await commit(head('workspaces','Workspaces','Open sessions recorded across OMP workspaces. Other workspaces are read-only here.',) + panel('', table(['Workspace','State','Sessions','Last activity','Action'], rows, 'No workspaces reported.'))))) return;
 }
 
 async function plugins(commit) {
@@ -501,7 +521,7 @@ async function piSettings(host) {
 }
 
 const routeTitles = {
-  dashboard:'Your OMP workspace', sessions:'Session history', providers:'Configured providers', models:'Configured models',
+  dashboard:'Your OMP workspace', sessions:'Session history', workspaces:'Workspaces', providers:'Configured providers', models:'Configured models',
   endpoints:'Endpoint mappings', roles:'Model roles', prompts:'System prompts', skills:'Skills', agents:'Agents', hooks:'Hooks',
   extensions:'Extensions', tools:'Tools', mcp:'MCP configuration', plugins:'Manage OMP plugins', memory:'Memory', keybindings:'Keybindings',
   backups:'Configuration snapshots', settings:'WebUI preferences',
@@ -527,6 +547,8 @@ async function render() {
     let applied = false;
     try {
       const transition = document.startViewTransition(() => { applied = apply(html); });
+      transition.ready.catch(() => {});
+      transition.finished.catch(() => {});
       await transition.updateCallbackDone;
       return applied && renderId === serial;
     } catch {
@@ -567,17 +589,23 @@ async function render() {
       await renderResourcePage(libraryContext, current === 'hooks' ? (type === 'post' ? 'hooks-post' : 'hooks-pre') : current);
     }
     else if (['providers','models','endpoints'].includes(current)) await configured(commit,current);
-    else await {dashboard,sessions,plugins,backups,settings,roles:modelRoles}[current](commit);
+    else await {dashboard,sessions,workspaces,plugins,backups,settings,roles:modelRoles}[current](commit);
   } catch(error) {
     if (await commit(head(current,routeTitles[current] ?? pages[current],errorText(error),btn('Retry','retry')))) reveal('#retry',render);
   } finally {
     clearTimeout(feedbackTimer);
     if (routeSpinner && renderId === serial) routeSpinner.hidden = true;
+    if (renderId === serial) updateScrollFade();
   }
 }
+const scrollFade = document.querySelector('.scroll-fade');
+const updateScrollFade = () => scrollFade?.classList.toggle('visible', window.scrollY > 6);
+window.addEventListener('scroll', updateScrollFade, {passive:true});
+window.addEventListener('resize', updateScrollFade);
 applyTheme();
 systemTheme.addEventListener('change', applyTheme);
 window.addEventListener('languagechange', render);
 window.addEventListener('hashchange', render);
 window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sidebar.classList.contains('open')) { sidebar.classList.remove('open'); const b = topbar.querySelector('#toggle'); b.setAttribute('aria-expanded','false'); b.focus(); } });
 render();
+updateScrollFade();

@@ -42,7 +42,7 @@ To use an existing workspace, run `omp --extension /absolute/path/to/pi-webui/in
 
 Open the private URL printed by OMP. Don’t share it: the fragment authenticates the browser to the local service. By default the service checks ports 3431–3440. A configured port starts a new range; change it in **Settings → Service**, then stop and reopen. A second terminal using the same agent directory and workspace reuses a verified listener even if the preferred port has changed. It does not take ownership: closing the original OMP process stops the service. Closing the browser does not.
 
-`/better-custom` remains available as the original terminal provider wizard. When loaded in Pi rather than OMP, the browser supports provider/model configuration, Pi settings, and backups; native Chat, Sessions, Model roles, MCP and Plugins require OMP. OMP 19.4.1 is the reference version. The native tests use Node.js 24 and the `omp` executable on `PATH`.
+`/better-custom` remains available as the original terminal provider wizard. When loaded in Pi rather than OMP, the browser supports provider/model configuration, Pi settings, and backups; native Chat, Sessions, Workspaces, Model roles, MCP and Plugins require OMP. OMP 19.4.1 is the reference version. The native tests use Node.js 24 and the `omp` executable on `PATH`.
 
 ## Screenshots
 
@@ -58,7 +58,7 @@ Captured from the running extension in Chromium with a disposable OMP profile. C
 
 The **Chat** input appears before the model catalog; that lookup reports progress next to the selector. The default can be used without waiting for catalog enumeration. In **Chat**, choose a model from the running OMP worker’s catalog or keep the session default, then send a message. OMP streams the response, writes a native JSONL journal, and keeps the history available after you close the browser. **Stop** aborts the active OMP turn. **Edit in a new session** and **Regenerate in a new session** copy text history through the relevant message boundary and leave the original unchanged. Markdown HTML is disabled; code fences receive basic syntax highlighting and remote images are not fetched.
 
-**Sessions** lists browser sessions and readable terminal history from the current workspace. Terminal journals are read-only here: **Continue in a new session** copies text into a browser-owned journal. Browser sessions can be renamed; **Hide from WebUI** does not delete the journal; use **View hidden sessions → Restore session** to put it back in the list. Copied history does not restore file blobs, tool state or original branches. WebUI does not permanently delete journals or artifacts. OMP’s native session picker can delete the sessions it lists. Native journal formats and version assumptions are detailed in [Architecture](docs/architecture.md).
+**Sessions** lists browser sessions and readable terminal history across your OMP workspaces. The **Workspace** filter defaults to **All workspaces**, and **Workspaces** summarizes the directories found. Terminal journals and sessions from other workspaces are read-only here: **Continue in a new session** copies text into a browser-owned journal. Browser sessions can be renamed; **Hide from WebUI** does not delete the journal; use **View hidden sessions → Restore session** to put it back in the list. Copied history does not restore file blobs, tool state or original branches. WebUI does not permanently delete journals or artifacts. OMP’s native session picker can delete the sessions it lists. Native journal formats and version assumptions are detailed in [Architecture](docs/architecture.md).
 
 The Chat worker uses a private working directory and a separate profile for each process. It runs without executable tools, extensions or project context and does not import OAuth state, command-backed credentials or custom headers. It rejects prompts starting with `/` or `!` or containing `@` instead of expanding local commands or file mentions. Historical tool call names and textual results appear separately. Prompts and copied history are sent to the selected provider; use a local model if that content must stay on the machine. This process separation is not an OS-level sandbox.
 
@@ -97,7 +97,7 @@ Use the icon in the top bar to cycle **System**, **Light**, and **Dark**. **Sett
 npm test
 ```
 
-Tests use disposable directories and loopback fixtures. Native Chat and plugin tests skip if `omp` is not installed; the plugin lifecycle test also requires a Linux network namespace, `ip` and `tar`. On Linux, run the suite with only loopback enabled:
+Tests use disposable directories and loopback fixtures. `tests/sessions-workspaces.test.ts` verifies cross-workspace listing, read-only terminal rows and workspace counts. Native Chat and plugin tests skip if `omp` is not installed; the plugin lifecycle test also requires a Linux network namespace, `ip` and `tar`. On Linux, run the suite with only loopback enabled:
 
 ```sh
 unshare -Urn sh -c 'ip link set lo up && npm test'

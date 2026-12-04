@@ -121,7 +121,10 @@ export async function renderChat({view, commit, params, request, flash, chatLink
         <div class="chat-composer-bar">
           <div class="chat-model-area">
             <label class="sr-only" for="chat-model">${label('Model')}</label>
-            <select id="chat-model" name="model" aria-describedby="chat-model-status" aria-busy="true" disabled><option value="">${label('Use session default')}</option></select>
+            <button type="button" id="chat-model" class="chat-model-trigger" aria-haspopup="listbox" aria-expanded="false" aria-describedby="chat-model-status" aria-busy="true" disabled>
+              <span class="chat-model-label">${label('Use session default')}</span>${icon('chevron')}
+            </button>
+            <div id="chat-model-menu" class="chat-model-menu" role="listbox" aria-label="${label('Model')}" hidden></div>
             <div class="chat-model-feedback"><small id="chat-model-status" role="status">${label('Loading models…')}</small>${action('Retry', 'data-retry-model hidden', icon('refresh'))}</div>
           </div>
           <button type="submit" id="send" class="chat-action chat-primary">${icon('send')}${label('Send')}</button>
@@ -144,7 +147,7 @@ export async function renderChat({view, commit, params, request, flash, chatLink
   const turnStatus = query('.chat-turn-status');
   const ownTurn = () => state.active?.id === id ? state.active : null;
   const atBottom = () => transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop < 72;
-  const selectedModel = () => picker.value === '' ? null : models[Number(picker.value)];
+  const selectedModel = () => models.find(model => modelKey(model) === state.model) ?? null;
   const readDetail = sessionId => request('session?id=' + encodeURIComponent(sessionId));
   const markdownEnv = {code:label('Code'), copyCode:label('Copy code')};
   const markdown = text => md ? md.render(text, markdownEnv) : `<p class="chat-plain">${e(text)}</p>`;
@@ -167,26 +170,28 @@ export async function renderChat({view, commit, params, request, flash, chatLink
   function updateControls() {
     const active = ownTurn();
     const terminal = session?.origin === 'terminal';
+    const readOnly = terminal || Boolean(session?.readOnly);
     const busy = Boolean(active || session?.busy);
     if (!busy) stopPending = false;
-    const showStop = !terminal && (active ? Boolean(id && active.phase === 'streaming') : Boolean(session?.busy));
+    const showStop = !readOnly && (active ? Boolean(id && active.phase === 'streaming') : Boolean(session?.busy));
     const otherTurn = Boolean(state.active && !active);
     const status = otherTurn ? 'A reply is running in another conversation.' : active ? 'Generating…' : session?.busy ? 'This session is busy.' : '';
-    query('.chat-readonly').hidden = !terminal;
-    form.hidden = Boolean(terminal);
+    query('.chat-readonly').hidden = !readOnly;
+    query('.chat-readonly p').textContent = t(terminal ? 'Terminal history is read-only here. Fork it before sending a new message.' : 'This session belongs to another workspace and is read-only here.');
+    form.hidden = readOnly;
     sendButton.hidden = showStop;
-    sendButton.disabled = Boolean(state.active || busy || operation || detailStatus !== 'ready' || catalogStatus === 'unavailable');
+    sendButton.disabled = Boolean(readOnly || state.active || busy || operation || detailStatus !== 'ready' || catalogStatus === 'unavailable');
     stopButton.hidden = !showStop;
     stopButton.disabled = Boolean(active?.stopping || stopPending);
     picker.disabled = catalogStatus !== 'ready' || busy;
     query('#fork').disabled = operation || Boolean(session?.busy);
     query('#new-chat').disabled = Boolean(active && !id);
-    query('.chat-footnote').hidden = Boolean(terminal);
+    query('.chat-footnote').hidden = readOnly;
     turnStatus.hidden = !status;
     if (turnStatus.textContent !== t(status)) turnStatus.textContent = t(status);
     const latest = messages.findLastIndex(m => m.role === 'user' && m.id);
     for (const button of saved.querySelectorAll('[data-branch]')) {
-      button.hidden = Number(button.dataset.index) !== latest || terminal || busy;
+      button.hidden = Number(button.dataset.index) !== latest || readOnly || busy;
       button.disabled = operation || Boolean(state.active);
     }
   }
@@ -195,9 +200,35 @@ export async function renderChat({view, commit, params, request, flash, chatLink
     return t('Use session default') + (model?.id ? ` · ${model.provider} / ${model.id}` : '');
   }
   function updatePicker() {
-    const choice = models.findIndex(m => modelKey(m) === state.model);
-    picker.replaceChildren(new Option(defaultModelText(), ''), ...models.map((m, i) => new Option(`${m.provider} / ${m.name ?? m.id}`, String(i))));
-    picker.value = choice < 0 ? '' : String(choice);
+    const selected = selectedModel();
+    picker.querySelector('.chat-model-label').textContent = selected ? `${selected.provider} / ${selected.name ?? selected.id}` : defaultModelText();
+    picker.title = picker.querySelector('.chat-model-label').textContent;
+    const menu = query('#chat-model-menu');
+    const current = modelKey(selected);
+    const option = (index, title, detail, selected) => `<button type="button" class="chat-model-option" role="option" data-model-index="${index}" aria-selected="${selected ? 'true' : 'false'}"><span class="chat-model-check">${selected ? icon('check') : ''}</span><span class="chat-model-option-copy"><strong>${e(title)}</strong><small>${e(detail)}</small></span></button>`;
+    const defaultDetail = session?.model?.id ? `${session.model.provider} / ${session.model.id}` : '';
+    menu.innerHTML = option('', label('Use session default'), defaultDetail, !selected) + models.map((model, index) => option(String(index), model.name ?? model.id, `${model.provider} / ${model.id}`, modelKey(model) === current)).join('');
+    for (const item of menu.querySelectorAll('[data-model-index]')) item.addEventListener('click', () => {
+      const index = item.dataset.modelIndex;
+      state.model = index === '' ? '' : modelKey(models[Number(index)]);
+      updatePicker();
+      closeModelMenu(true);
+    });
+  }
+  function closeModelMenu(focus = false) {
+    const menu = query('#chat-model-menu');
+    menu.hidden = true;
+    picker.setAttribute('aria-expanded', 'false');
+    if (focus) picker.focus();
+  }
+  function openModelMenu() {
+    if (picker.disabled) return;
+    const menu = query('#chat-model-menu');
+    menu.hidden = false;
+    picker.setAttribute('aria-expanded', 'true');
+    const selected = menu.querySelector('[aria-selected="true"]') ?? menu.querySelector('[role="option"]');
+    selected?.focus();
+    if (selected) selected.scrollIntoView({block:'nearest'});
   }
   async function hydrateCatalog() {
     const serial = ++catalogRead;
@@ -213,7 +244,7 @@ export async function renderChat({view, commit, params, request, flash, chatLink
     if (!models.length) status('loading', 'Loading models…');
     else {
       picker.setAttribute('aria-busy', 'true');
-      query('#chat-model-status').textContent = t('Refreshing models…');
+      query('#chat-model-status').textContent = '';
     }
     try {
       const result = await request('models');
@@ -299,7 +330,7 @@ export async function renderChat({view, commit, params, request, flash, chatLink
     const heading = query('#chat-title');
     heading.textContent = !title ? t('Native OMP conversation') : title === 'Conversation' ? t(title) : title;
     heading.title = heading.textContent;
-    picker.options[0].text = defaultModelText();
+    updatePicker();
   }
   function applyDetail(detail, active = ownTurn()) {
     detailStatus = 'ready';
@@ -501,7 +532,27 @@ export async function renderChat({view, commit, params, request, flash, chatLink
       form.requestSubmit();
     }
   });
-  picker.addEventListener('change', () => { state.model = modelKey(selectedModel()); });
+  picker.addEventListener('click', () => {
+    if (!picker.disabled) query('#chat-model-menu').hidden ? openModelMenu() : closeModelMenu();
+  });
+  picker.addEventListener('keydown', event => {
+    if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+      event.preventDefault();
+      openModelMenu();
+    } else if (event.key === 'Escape') closeModelMenu();
+  });
+  query('#chat-model-menu').addEventListener('keydown', event => {
+    const menu = event.currentTarget, options = [...menu.querySelectorAll('[role="option"]')];
+    const at = options.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown') { event.preventDefault(); options[Math.min(at + 1, options.length - 1)]?.focus(); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); options[Math.max(at - 1, 0)]?.focus(); }
+    else if (event.key === 'Home') { event.preventDefault(); options[0]?.focus(); }
+    else if (event.key === 'End') { event.preventDefault(); options.at(-1)?.focus(); }
+    else if (event.key === 'Escape') { event.preventDefault(); closeModelMenu(true); }
+    else if (event.key === 'Tab') closeModelMenu();
+  });
+  root.addEventListener('pointerdown', event => { if (!event.target.closest('.chat-model-area')) closeModelMenu(); });
+  root.addEventListener('focusout', event => { if (!root.querySelector('.chat-model-area')?.contains(event.relatedTarget)) closeModelMenu(); });
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!sendButton.disabled && textarea.value.trim()) {
