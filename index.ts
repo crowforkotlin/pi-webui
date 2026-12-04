@@ -1,10 +1,12 @@
 import * as CodingAgent from "@mariozechner/pi-coding-agent";
 import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
-import { Key, matchesKey, truncateToWidth } from "@mariozechner/pi-tui";
+// Only upstream Pi uses the legacy TUI. OMP no longer loads that package.
+const piTuiModule = ["@mariozechner", "pi-tui"].join("/");
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
+import { registerWebUI } from "./server/extension.ts";
 
 type ProviderApi = "openai-completions" | "anthropic-messages";
 type ProviderStyle = "openai" | "anthropic" | "ollama";
@@ -242,6 +244,12 @@ async function selectOne(
 ): Promise<string | null> {
 	const normalizedItems = normalizeSelectItems(items);
 	if (normalizedItems.length === 0) return null;
+	if (IS_OMP) {
+		const choices = normalizedItems.map((item, i) => `${i + 1}. ${item.label}${item.suffix ?? ""}`);
+		const choice = await ctx.ui.select(title, choices);
+		return choice === undefined ? null : normalizedItems[choices.indexOf(choice)]?.value ?? null;
+	}
+	const { Key, matchesKey, truncateToWidth } = await import(piTuiModule);
 
 	return await ctx.ui.custom<string | null>((tui, theme, _kb, done) => {
 		let cursor = Math.max(0, Math.min(options?.initialIndex ?? 0, normalizedItems.length - 1));
@@ -362,6 +370,23 @@ async function pickMany(
 	title: string,
 	items: ProbeItem[],
 ): Promise<string[] | null> {
+	if (IS_OMP) {
+		const selected = new Set<string>();
+		for (;;) {
+			const choices = ["Confirm selection", "Toggle all models", ...items.map((item, i) => `${selected.has(item.value) ? "[x]" : "[ ]"} ${i + 1}. ${item.label}`)];
+			const choice = await ctx.ui.select(`${title} (${selected.size} selected)`, choices);
+			if (choice === undefined) return null;
+			const index = choices.indexOf(choice);
+			if (index === 0 && selected.size) return [...selected];
+			if (index === 1) {
+				if (selected.size === items.length) selected.clear();
+				else for (const item of items) selected.add(item.value);
+			}
+			const item = items[index - 2];
+			if (item && !selected.delete(item.value)) selected.add(item.value);
+		}
+	}
+	const { Key, matchesKey, truncateToWidth } = await import(piTuiModule);
 	return await ctx.ui.custom<string[] | null>((tui, theme, _kb, done) => {
 		let cursor = 0;
 		let query = "";
@@ -1532,6 +1557,11 @@ async function collectModelIds(
 }
 
 export default function betterCustomWizard(pi: ExtensionAPI) {
+	registerCommands(pi);
+}
+
+export function registerCommands(pi: ExtensionAPI, development = false) {
+	registerWebUI(pi, { agentDir: AGENT_DIR, isOmp: IS_OMP, development });
 	pi.registerCommand("better-custom", {
 		description: "Wizard for adding, editing, or deleting custom providers in ~/.pi/agent/models.json",
 		handler: async (_args, ctx) => {

@@ -1,7 +1,7 @@
 {
-  "name": "better-custom",
+  "name": "pi-webui",
   "version": "0.4.2",
-  "description": "Pi and Oh My Pi extension for managing custom providers through an interactive wizard.",
+  "description": "Loopback WebUI for Oh My Pi configuration, plugins and native conversations.",
   "type": "module",
   "keywords": [
     "pi-package",
@@ -35,16 +35,21 @@
   },
   "files": [
     "index.ts",
+    "server/",
+    "web/",
+    "dev/",
     "README.md",
+    "docs/",
+    "agents/",
     "LICENSE"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ratatulieoi/better-custom.git"
+    "url": "git+https://github.com/crowforkotlin/pi-webui.git"
   },
-  "homepage": "https://github.com/ratatulieoi/better-custom#readme",
+  "homepage": "https://github.com/crowforkotlin/pi-webui#readme",
   "bugs": {
-    "url": "https://github.com/ratatulieoi/better-custom/issues"
+    "url": "https://github.com/crowforkotlin/pi-webui/issues"
   },
   "pi": {
     "extensions": [
@@ -52,6 +57,7 @@
     ]
   },
   "dependencies": {
+    "markdown-it": "^14.2.0",
     "yaml": "^2.9.0"
   },
   "peerDependencies": {
@@ -67,7 +73,9 @@
     }
   },
   "scripts": {
+    "dev": "omp --no-extensions --extension \"$PWD/dev/extension.ts\"",
     "build": "echo 'No build step required'",
-    "check": "node --check index.ts"
+    "check": "node --check index.ts",
+    "test": "node --test tests/*.test.ts"
   }
 }
