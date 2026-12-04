@@ -13,13 +13,13 @@ const BODY_LIMIT = 8 * 1024 * 1024;
 const VERSION = 'pi-webui/1';
 const require = createRequire(import.meta.url);
 const webRoot = fileURLToPath(new URL('../web/', import.meta.url));
-const textTypes = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
+const textTypes = { html: 'text/html', css: 'text/css', js: 'text/javascript', woff2: 'font/woff2' };
 const assetPaths = new Map([
   ['/', 'index.html'], ['/styles.css', 'styles.css'], ['/app.js', 'app.js'],
   ['/i18n.js', 'i18n.js'], ['/icons.js', 'icons.js'], ['/chat.js', 'chat.js'],
   ['/markdown-it.js', 'markdown-it.js'], ['/chat.css', 'chat.css'],
   ['/native-settings.js', 'native-settings.js'], ['/mcp-settings.js', 'mcp-settings.js'],
-  ['/library.js', 'library.js'],
+  ['/library.js', 'library.js'], ['/fonts/ChillRoundM-SemiBold.woff2', 'fonts/ChillRoundM-SemiBold.woff2'],
 ]);
 
 type Context = { cwd: string; hasUI: boolean; sessionManager?: { getSessionDir?(): string }; ui: { notify(text: string, kind?: 'info' | 'warning' | 'error'): void } };
@@ -167,7 +167,7 @@ export async function startWebUI(runtime: Runtime, requestedPort?: number): Prom
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
     res.setHeader('X-Frame-Options', 'DENY');
     if (req.headers.host !== `${LOOPBACK}:${boundPort}` ||
         (req.headers.origin !== undefined && req.headers.origin !== origin) ||

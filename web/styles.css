@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "ChillRoundM";
+  src: url("/fonts/ChillRoundM-SemiBold.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Soft-light glass theme */
 :root,
 html[data-theme="light"] {
@@ -99,8 +107,8 @@ html[data-theme="dark"] {
 }
 
 :root {
-  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-code: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  --font-ui: "ChillRoundM", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", "PingFang SC", "Microsoft YaHei", monospace;
   --radius-small: 0.5rem;
   --radius-control: 0.85rem;
   --radius-card: 1.25rem;
@@ -117,6 +125,7 @@ html[data-theme="dark"] {
   interpolate-size: allow-keywords;
   font-family: var(--font-ui);
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
   background: var(--canvas);
   color: var(--ink);
   accent-color: var(--accent);
@@ -143,7 +152,7 @@ body {
 [hidden] { display: none !important; }
 .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nav-group { display: grid; gap: .125rem; }
-.nav-group > span { padding: .65rem .7rem .2rem; color: var(--muted-ink); font-size: .68rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
+.nav-group > span { padding: .65rem .7rem .2rem; color: var(--muted-ink); font-size: .68rem; font-weight: 500; letter-spacing: .09em; text-transform: uppercase; }
 [type="checkbox"] { inline-size: 1.25rem; block-size: 1.25rem; }
 .row > span:first-child { display: flex; align-items: center; gap: .55rem; min-inline-size: 0; overflow-wrap: anywhere; }
 .row svg { inline-size: 1.15rem; block-size: 1.15rem; flex: none; }
@@ -153,13 +162,13 @@ td > small { display: block; }
 h1, h2, h3, p { margin: 0; }
 
 h1, h2, h3 {
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
-b, strong { font-weight: 600; }
+b, strong { font-weight: 500; }
 
 h1 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.035em; }
 h2 { font-size: 1.125rem; letter-spacing: -0.015em; }
@@ -236,7 +245,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   padding: 0.125rem 0.375rem 0.55rem;
   color: var(--ink);
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.02em;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -430,7 +439,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
 .eyebrow {
   color: var(--accent);
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -589,7 +598,7 @@ table {
 caption {
   padding: 0.75rem clamp(0.625rem, 1.7vw, 1rem);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   text-align: start;
 }
 
@@ -823,17 +832,22 @@ input:is([type="checkbox"], [type="radio"]) {
 :where(.icon-button, .menu-toggle, .brand, .sidebar nav, .sidebar .nav) svg {
   display: block;
   flex: none;
-  inline-size: 24px;
-  block-size: 24px;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
   color: inherit;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
+.brand svg { inline-size: 1.32rem; block-size: 1.32rem; }
+
 :where(.icon-button, .menu-toggle) svg:not([stroke]) { stroke: currentColor; }
 :where(.icon-button, .menu-toggle) svg:not([fill]) { fill: none; }
 :where(.button, button):not(.icon-button, .menu-toggle) > svg { flex: none; inline-size: 1.125rem; block-size: 1.125rem; }
-.sidebar :where(nav, .nav) :is(a, button, .nav-item) > svg { inline-size: 1.25rem; block-size: 1.25rem; }
+.sidebar :where(nav, .nav) :is(a, button, .nav-item) > svg { inline-size: 1.18rem; block-size: 1.18rem; transition: transform var(--fast) var(--ease-out), color var(--fast); }
+.sidebar :where(nav, .nav) :is(a, button, .nav-item):hover > svg { transform: scale(1.08); }
+.sidebar :where(nav, .nav) :is([aria-current]:not([aria-current="false"]):not([aria-current=""]), .active) > svg { transform: scale(1.06); }
+:where(.icon-button, .menu-toggle):active:not(:disabled) { transform: scale(0.94); }
 
 /* Native modal, feedback and section tabs */
 dialog {

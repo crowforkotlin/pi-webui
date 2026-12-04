@@ -79,7 +79,7 @@ OMP model files are global (`models.yml`, `models.yaml`, then legacy `models.jso
 
 ## Appearance
 
-Use the icon in the top bar to cycle **System**, **Light**, and **Dark**. **Settings → Appearance** also offers **System**, **English**, and **简体中文**. Browser preferences are stored per local origin, so changing the port can reset the selection. System follows the browser’s color scheme and language. The layout adapts to narrow screens and respects reduced-motion preferences.
+Use the icon in the top bar to cycle **System**, **Light**, and **Dark**. **Settings → Appearance** also offers **System**, **English**, and **简体中文**. Browser preferences are stored per local origin, so changing the port can reset the selection. System follows the browser’s color scheme and language. The layout adapts to narrow screens and respects reduced-motion preferences. The UI ships the rounded ChillRoundM face (`web/fonts/`, OFL-1.1) and falls back to the system stack.
 
 ## Prompts, resources and keybindings
 

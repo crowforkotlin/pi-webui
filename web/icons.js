@@ -1,33 +1,40 @@
 const paths = {
   brand: 'M4 15.5V8.8a3.8 3.8 0 0 1 7.6 0v6.7M12.4 15.5v-4.9a3.8 3.8 0 0 1 7.6 0v4.9M4 19h16',
-  dashboard: 'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z',
   chat: 'M20.5 11.4c0 4.2-3.8 7.6-8.5 7.6-1.1 0-2.2-.2-3.2-.5L4 20l1.4-3.9A7 7 0 0 1 3.5 11.4C3.5 7.2 7.3 4 12 4s8.5 3.2 8.5 7.4Z M8 11.5h8',
-  sessions: 'M8 3.5h8l3.5 3.6v12A1.5 1.5 0 0 1 18 20.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5h2Zm7.5 0V8h4M8 12h8m-8 4h6',
-  providers: 'M5 4h14a2 2 0 0 1 2 2v4H3V6a2 2 0 0 1 2-2Zm-2 6v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M7 7h.01M7 15h.01M11 15h6',
-  models: 'M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Zm-8 4.5 8 4.5 8-4.5M12 12v9M8 5.25l8 4.5',
   endpoints: 'M9.5 14.5l5-5m-7.8 3 .9-.9a3.6 3.6 0 0 1 5.1 0m-.2 4.9-.9.9a3.6 3.6 0 0 1-5.1-5.1m5-4.8.9-.9a3.6 3.6 0 0 1 5.1 5.1l-.9.9a3.6 3.6 0 0 1-5.1 0',
-  plugins: 'M5 8h4V6a2 2 0 0 1 4 0v2h5v4h1a2 2 0 0 1 0 4h-1v4h-5v-1a2 2 0 0 0-4 0v1H5v-5h1a2 2 0 0 0 0-4H5Z',
   roles: 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-5 2v4',
-  mcp: 'M8 7h8v7a4 4 0 0 1-8 0V7Zm2 0V3m4 4V3m-2 15v3',
-  backups: 'M3.5 7h17v3.5h-17zM5 10.5v8h14v-8m-9 3.5h4M7 7l1.5-3h7L17 7',
-  settings: 'M10 4h4l.8 2.3 2.3 1.3 2.4-.4 2 3.5-1.5 1.9v2.7l1.5 1.8-2 3.5-2.4-.4-2.3 1.3L14 23h-4l-.8-2.3-2.3-1.3-2.4.4-2-3.5L4 14.5v-2.7l-1.5-1.9 2-3.5 2.4.4 2.3-1.3Z M15.2 13.5a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0Z',
   refresh: 'M20 6v5h-5m5 0a8 8 0 1 0-.9 5.1', plus: 'M12 4v16M4 12h16',
   moon: 'M20.5 14.4A8.5 8.5 0 0 1 9.6 3.5a8.6 8.6 0 1 0 10.9 10.9Z',
   sun: 'M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2M5.5 5.5 7 7m10 10 1.5 1.5m0-13L17 7M7 17l-1.5 1.5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
-  monitor: 'M4 4.5h16v11H4zm8 11v4m-4 0h8', menu: 'M4 6h16M4 12h16M4 18h16',
+  menu: 'M4 6h16M4 12h16M4 18h16',
   arrow: 'M4 12h15m-6-6 6 6-6 6', external: 'M13 4h7v7m0-7-9 9m7 0v7H4V6h7',
   close: 'm6 6 12 12M18 6 6 18', stop: 'M6 6h12v12H6z', send: 'M12 20V4m-6 6 6-6 6 6',
   check: 'm5 12 5 5 9-10', warning: 'M12 4 3 20h18L12 4Zm0 6v4m0 3h.01',
-  clipboard: 'M9 6V4h6v2m-6 0H5v15h14V6h-4M9 6h6', folder: 'M3 6h7l2 2h9v11H3z',
-  prompts: 'M6 3.5h8l4 4v13H6zM14 3.5V8h4M9 12h6m-6 3.5h6',
   skills: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm6 11 .9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9L18 14Z',
-  agents: 'M6 8h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm6-4v4M9.5 13h.01M14.5 13h.01M9 16h6',
   hooks: 'M9 12a3 3 0 1 0-3-3v6a3 3 0 1 0 6 0V9a3 3 0 1 1 6 0v3',
-  extensions: 'M10 4a2 2 0 1 1 4 0v1h3a1 1 0 0 1 1 1v3h1a2 2 0 1 1 0 4h-1v3a1 1 0 0 1-1 1h-3v-1a2 2 0 1 0-4 0v1H7a1 1 0 0 1-1-1v-3H5a2 2 0 1 1 0-4h1V6a1 1 0 0 1 1-1h3V4Z',
-  tools: 'M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-2.5 2.5-2.5Z',
   memory: 'M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-1 5.8V16a3 3 0 0 0 3 3h1a3 3 0 0 0 6 0h1a3 3 0 0 0 3-3v-2.2A3 3 0 0 0 18 8V7a3 3 0 0 0-3-3h-1a2.5 2.5 0 0 0-5 0ZM12 6v12M9 9h.01M15 9h.01M9 15h.01M15 15h.01',
-  keybindings: 'M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm3 4h.01M11 10h.01M15 10h.01M19 10h.01M7 14h.01M11 14h.01M15 14h6',
 };
+
+const shapes = {
+  dashboard: '<rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/>',
+  sessions: '<path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5Z"/><path d="M13.5 3.5v5h5M8.5 12h7M8.5 15.5h5"/>',
+  providers: '<rect x="3.5" y="4" width="17" height="6.5" rx="2"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="2"/><path d="M7 7.2h.01M7 16.8h.01M10.5 7.2H17M10.5 16.8H17"/>',
+  models: '<path d="M12 3.5c.4 0 .8.1 1.1.3l6 3.4c.6.4 1 1 1 1.7v6.2c0 .7-.4 1.3-1 1.7l-6 3.4a2.2 2.2 0 0 1-2.2 0l-6-3.4c-.6-.4-1-1-1-1.7V8.9c0-.7.4-1.3 1-1.7l6-3.4c.3-.2.7-.3 1.1-.3Z"/><path d="M4 8l8 4.5L20 8M12 12.5V21"/>',
+  plugins: '<path d="M9.5 3.5A2.5 2.5 0 0 0 7 6v1H5.5A1.5 1.5 0 0 0 4 8.5V12h1.5a2.5 2.5 0 0 1 0 5H4v3.5A1.5 1.5 0 0 0 5.5 22H9v-1.5a2.5 2.5 0 0 1 5 0V22h3.5a1.5 1.5 0 0 0 1.5-1.5V17h-1.5a2.5 2.5 0 0 1 0-5H19V8.5A1.5 1.5 0 0 0 17.5 7H14V6a2.5 2.5 0 0 0-2.5-2.5Z"/>',
+  extensions: '<path d="M9.5 3.5A2.5 2.5 0 0 0 7 6v1H5.5A1.5 1.5 0 0 0 4 8.5V12h1.5a2.5 2.5 0 0 1 0 5H4v3.5A1.5 1.5 0 0 0 5.5 22H9v-1.5a2.5 2.5 0 0 1 5 0V22h3.5a1.5 1.5 0 0 0 1.5-1.5V17h-1.5a2.5 2.5 0 0 1 0-5H19V8.5A1.5 1.5 0 0 0 17.5 7H14V6a2.5 2.5 0 0 0-2.5-2.5Z"/>',
+  mcp: '<rect x="7.5" y="7" width="9" height="6.5" rx="2"/><path d="M10 7V4M14 7V4M12 13.5V21"/>',
+  backups: '<rect x="3.5" y="5" width="17" height="4.5" rx="1.6"/><path d="M5.5 9.5V19a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.5M10 14h4"/>',
+  settings: '<path d="M10.3 4.3a2 2 0 0 1 3.4 0l.5.8 1 .3 1.2-.2a2 2 0 0 1 2.1 2.7l-.4 1 .3 1 1 .8a2 2 0 0 1 0 3.2l-.9.8-.3 1 .4 1a2 2 0 0 1-2.1 2.7l-1.2-.2-1 .3-.5.8a2 2 0 0 1-3.4 0l-.5-.8-1-.3-1.2.2a2 2 0 0 1-2.1-2.7l.4-1-.3-1-1-.8a2 2 0 0 1 0-3.2l.9-.8.3-1-.4-1a2 2 0 0 1 2.1-2.7l1.2.2 1-.3Z"/><circle cx="12" cy="12" r="3.1"/>',
+  monitor: '<rect x="3.5" y="4" width="17" height="12" rx="2.2"/><path d="M12 16v4M8.5 20h7"/>',
+  clipboard: '<rect x="5" y="5" width="14" height="15.5" rx="2.2"/><path d="M9 5V3.5h6V5M9 10h6M9 14h4"/>',
+  folder: '<path d="M3.5 7A1.8 1.8 0 0 1 5.3 5.2h4.5l2 2h7A1.8 1.8 0 0 1 20.5 9v9a1.8 1.8 0 0 1-1.8 1.8H5.3A1.8 1.8 0 0 1 3.5 18Z"/>',
+  prompts: '<path d="M13.5 3.5H7A1.8 1.8 0 0 0 5.2 5.3v13.4A1.8 1.8 0 0 0 7 20.5h10a1.8 1.8 0 0 0 1.8-1.8V8.5Z"/><path d="M13.5 3.5v5h5.2M8.5 12h7M8.5 15.5h5"/>',
+  agents: '<rect x="4" y="8" width="16" height="11" rx="3.2"/><path d="M12 4v4M8.8 13h.01M15.2 13h.01M9 16.2h6"/>',
+  tools: '<path d="M14.8 6.2a4.2 4.2 0 0 0-5.3 5.3L3.8 17.2a1.8 1.8 0 0 0 0 2.5l.5.5a1.8 1.8 0 0 0 2.5 0l5.7-5.7a4.2 4.2 0 0 0 5.3-5.3l-2.6 2.6-2.5-2.5Z"/>',
+  keybindings: '<rect x="3.5" y="6" width="17" height="12" rx="2.6"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>',
+};
+
 export function icon(name) {
-  return `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name] ?? ''}"/></svg>`;
+  const body = shapes[name] ?? `<path d="${paths[name] ?? ''}"/>`;
+  return `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 }

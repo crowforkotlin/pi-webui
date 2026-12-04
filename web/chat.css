@@ -56,7 +56,7 @@
   min-inline-size: 0;
   overflow: hidden;
   font-size: clamp(1rem, 2vw, 1.125rem);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
   text-wrap: nowrap;
@@ -224,7 +224,7 @@
   color: var(--muted-ink);
   font-size: 0.8125rem;
 }
-.chat-message-head strong { font-weight: 600; }
+.chat-message-head strong { font-weight: 500; }
 .chat-message.user strong { color: var(--accent); }
 .chat-message-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; }
 .chat-icon-action { inline-size: 1.85rem; min-block-size: 1.85rem; padding: 0; }
@@ -234,7 +234,7 @@
 .chat-text > :first-child { margin-block-start: 0; }
 .chat-text > :last-child { margin-block-end: 0; }
 .chat-text > * + * { margin-block-start: 0.85em; }
-.chat-text :is(h1, h2, h3, h4, h5, h6) { margin-block-end: 0.4em; font-weight: 600; }
+.chat-text :is(h1, h2, h3, h4, h5, h6) { margin-block-end: 0.4em; font-weight: 500; }
 .chat-text h1 { font-size: 1.5em; letter-spacing: -0.025em; }
 .chat-text h2 { font-size: 1.25em; }
 .chat-text :is(h3, h4, h5, h6) { font-size: 1.05em; }
