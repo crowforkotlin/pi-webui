@@ -1,6 +1,6 @@
 {
   "name": "pi-webui",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Loopback WebUI for Oh My Pi configuration, plugins and native conversations.",
   "type": "module",
   "keywords": [
